@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>মাইক্রোকন্ট্রোলার ৬৬৮৬৪</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600&family=Noto+Serif+Bengali:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<form id="lock" autocomplete="off">
+  <h1>মাইক্রোকন্ট্রোলার ও ইমবেডেড সিস্টেম</h1>
+  <p>বিষয় কোড ৬৬৮৬৪ · পরীক্ষার প্রস্তুতি</p>
+  <label for="pin">পাসওয়ার্ড</label>
+  <input id="pin" type="password" inputmode="numeric" required>
+  <label class="check"><input id="keep" type="checkbox"> এই ডিভাইসে মনে রাখো</label>
+  <button>খোলো</button>
+  <p id="msg" role="alert"></p>
+</form>
+
+<div id="app" hidden>
+  <nav>
+    <strong>৬৬৮৬৪</strong>
+    <a href="#q" data-v="q">প্রশ্ন ও উত্তর</a>
+    <a href="#pdf" data-v="pdf">PDF ও বই</a>
+    <a href="#plan" data-v="plan">পরিকল্পনা</a>
+    <button id="out" type="button">লক করো</button>
+  </nav>
+
+  <section id="v-q">
+    <div id="listPane">
+      <input id="find" type="search" placeholder="প্রশ্ন খোঁজো" aria-label="প্রশ্ন খোঁজো">
+      <div class="seg" id="fsec">
+        <button data-s="" aria-pressed="true">সব</button>
+        <button data-s="ka" aria-pressed="false">ক</button>
+        <button data-s="kha" aria-pressed="false">খ</button>
+        <button data-s="ga" aria-pressed="false">গ</button>
+      </div>
+      <div class="seg" id="fsort">
+        <button data-o="rep" aria-pressed="true">বেশি বার আসা আগে</button>
+        <button data-o="ch" aria-pressed="false">অধ্যায় অনুযায়ী</button>
+      </div>
+      <ol id="list"></ol>
+    </div>
+    <article id="ans"></article>
+  </section>
+
+  <section id="v-pdf" hidden>
+    <div class="bar">
+      <div class="seg" id="which">
+        <button data-p="guide">গাইড</button>
+        <button data-p="questions">প্রশ্ন তালিকা</button>
+        <button data-p="book">পুরো বই</button>
+      </div>
+      <div class="seg">
+        <button id="zo" aria-label="ছোট করো">−</button>
+        <button id="zi" aria-label="বড় করো">+</button>
+      </div>
+      <label class="pg">পৃষ্ঠা <input id="page" type="number" min="1" value="1"> <span id="total"></span></label>
+      <a id="dl" download>ডাউনলোড</a>
+    </div>
+    <p id="pdfnote"></p>
+    <div id="pages"></div>
+  </section>
+
+  <section id="v-plan" hidden></section>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
