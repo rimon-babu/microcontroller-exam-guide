@@ -32,7 +32,7 @@ $('#lock').addEventListener('submit', async e => {
     $('#msg').textContent = err.name === 'OperationError' ? 'পাসওয়ার্ড মেলেনি। আবার দাও।' : 'লোড হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করো।';
   }
 });
-$('#out').onclick = () => { localStorage.removeItem('pin'); location.hash = ''; location.reload(); };
+$('#out').onclick = () => { localStorage.removeItem('pin'); history.replaceState(null, '', location.pathname); location.reload(); };
 
 /* ---------- questions ---------- */
 const badge = q => {
@@ -88,14 +88,15 @@ for (const [box, set] of [['#fsec', b => sec = b.dataset.s], ['#fsort', b => ord
 
 /* ---------- PDF panel ---------- */
 const FILES = { guide: 'Exam_Guide.pdf', questions: 'Repeated_Questions.pdf', book: 'Book.pdf' };
-let doc, current, zoom = 1, watcher, ticket = 0;
+const TITLES = { guide: 'পরীক্ষার গাইড', questions: 'প্রশ্ন তালিকা', book: 'পুরো বই' };
+let backTo = 0, doc, current, zoom = 1, watcher, ticket = 0;
 
 async function showPdf(name) {
   if (name === current) return;
   current = name;
   const mine = ++ticket;
-  $$('#which button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === name));
-  $('#dl').href = FILES[name];
+  $('#title').textContent = TITLES[name];
+  $('#return').hidden = true;
   $('#pages').innerHTML = '';
   $('#pdfnote').textContent = 'খুলছে…';
   watcher?.disconnect();
@@ -164,6 +165,8 @@ async function draw(el) {
         const n = await d.getPageIndex(dest[0]) + 1;
         const target = await d.getPage(n);
         const base = target.getViewport({ scale });
+        backTo = $('#pages').scrollTop;
+        $('#return').hidden = n < +el.dataset.n;
         jump(n, dest[1].name === 'XYZ' && dest[3] != null ? base.convertToViewportPoint(0, dest[3])[1] : 0);
       };
       el.append(link);
@@ -185,7 +188,7 @@ $('#pages').addEventListener('scroll', () => {
   if (el && document.activeElement !== $('#page')) $('#page').value = el.dataset.n;
 }, { passive: true });
 $('#page').onchange = e => jump(Math.max(1, Math.min(+e.target.value || 1, doc?.numPages || 1)));
-$('#which').onclick = e => { const p = e.target.closest('button')?.dataset.p; if (p) location.hash = 'pdf/' + p; };
+$('#return').onclick = () => { $('#pages').scrollTop = backTo; $('#return').hidden = true; };
 const rezoom = f => { if (!doc) return; const at = +$('#page').value; zoom = Math.max(.6, Math.min(3, zoom * f)); layout(at); };
 $('#zi').onclick = () => rezoom(1.3);
 $('#zo').onclick = () => rezoom(1 / 1.3);
@@ -203,15 +206,17 @@ function plan() {
 /* ---------- routing ---------- */
 function route() {
   if (!data) return;
-  const [v = 'q', arg] = location.hash.slice(1).split('/');
-  const view = ['q', 'pdf', 'plan'].includes(v) ? v : 'q';
+  const [v, arg] = (location.hash.slice(1) || 'pdf/questions').split('/');
+  const view = ['q', 'pdf', 'plan'].includes(v) ? v : 'pdf';
   for (const x of ['q', 'pdf', 'plan']) $('#v-' + x).hidden = x !== view;
-  $$('nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === view));
   if (view === 'q') {
     $('#v-q').classList.toggle('reading', !!arg);
     answer(arg || shown[0]?.id);
   }
-  if (view === 'pdf') showPdf(FILES[arg] ? arg : current || 'guide');
+  const file = FILES[arg] ? arg : current || 'questions';
+  const at = view === 'pdf' ? 'pdf/' + file : view;
+  $$('nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === at));
+  if (view === 'pdf') showPdf(file);
 }
 addEventListener('hashchange', route);
 

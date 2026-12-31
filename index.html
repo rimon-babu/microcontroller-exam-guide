@@ -7,7 +7,7 @@
 <title>মাইক্রোকন্ট্রোলার ৬৬৮৬৪</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600&family=Noto+Serif+Bengali:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -24,9 +24,11 @@
 <div id="app" hidden>
   <nav>
     <strong>৬৬৮৬৪</strong>
-    <a href="#q" data-v="q">প্রশ্ন ও উত্তর</a>
-    <a href="#pdf" data-v="pdf">PDF ও বই</a>
-    <a href="#plan" data-v="plan">পরিকল্পনা</a>
+    <a href="#pdf/questions" data-v="pdf/questions">প্রশ্ন তালিকা<small>কোনটা কত বার</small></a>
+    <a href="#pdf/guide" data-v="pdf/guide">পরীক্ষার গাইড<small>উত্তর ও ডায়াগ্রাম</small></a>
+    <a href="#pdf/book" data-v="pdf/book">পুরো বই<small>২১১ পৃষ্ঠা</small></a>
+    <a href="#q" data-v="q" class="more">খুঁজে পড়ো</a>
+    <a href="#plan" data-v="plan" class="more">পরিকল্পনা</a>
     <button id="out" type="button">লক করো</button>
   </nav>
 
@@ -50,25 +52,21 @@
 
   <section id="v-pdf" hidden>
     <div class="bar">
-      <div class="seg" id="which">
-        <button data-p="guide">গাইড</button>
-        <button data-p="questions">প্রশ্ন তালিকা</button>
-        <button data-p="book">পুরো বই</button>
-      </div>
+      <h2 id="title"></h2>
       <div class="seg">
         <button id="zo" aria-label="ছোট করো">−</button>
         <button id="zi" aria-label="বড় করো">+</button>
       </div>
       <label class="pg">পৃষ্ঠা <input id="page" type="number" min="1" value="1"> <span id="total"></span></label>
-      <a id="dl" download>ডাউনলোড</a>
     </div>
     <p id="pdfnote"></p>
     <div id="pages"></div>
+    <button id="return" type="button" hidden>← তালিকায় ফিরো</button>
   </section>
 
   <section id="v-plan" hidden></section>
 </div>
 
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>

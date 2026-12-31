@@ -23,6 +23,9 @@ nav{background:var(--teal);color:#fff;display:flex;flex-direction:column;padding
 nav strong{font-size:1.1rem;padding:0 .7rem .8rem;letter-spacing:.05em}
 nav a{color:#d5e8e3;text-decoration:none;padding:.5rem .7rem;border-radius:6px}
 nav a:hover{background:#2b7069}
+nav a small{display:block;font-size:.78rem;opacity:.75;line-height:1.3}
+nav a.more{font-size:.92rem}
+nav a[data-v="q"]{margin-top:1rem}
 nav a[aria-current]{background:var(--bg);color:var(--teal);font-weight:600}
 nav button{margin-top:auto;background:none;color:#d5e8e3;border-color:#4d8a83}
 nav :focus-visible{outline-color:#fff}
@@ -59,7 +62,9 @@ pre code{padding:0}
 .step a{color:var(--teal);text-decoration:none;border:1px solid var(--line);background:var(--paper);border-radius:6px;padding:.4rem .9rem}
 .back{display:none}
 
-#v-pdf{display:flex;flex-direction:column}
+#v-pdf{display:flex;flex-direction:column;position:relative}
+.bar h2{font-size:1.05rem;margin:0 auto 0 0}
+#return{position:absolute;right:1rem;bottom:1rem;background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600;box-shadow:0 2px 8px #0004}
 .bar{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;padding:.6rem .75rem;border-bottom:1px solid var(--line);background:var(--paper)}
 .bar .pg input{width:4.5rem;padding:.2rem .4rem}
 .bar a{margin-left:auto;color:var(--teal);font-weight:600}
@@ -76,11 +81,12 @@ pre code{padding:0}
 #v-plan td,#v-plan th{border:1px solid var(--line);padding:.35rem .7rem;text-align:left}
 
 @media (max-width:760px){
-  #app{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
-  nav{order:2;flex-direction:row;padding:.35rem .35rem calc(.35rem + env(safe-area-inset-bottom));justify-content:space-around;align-items:center}
-  nav strong{display:none}
-  nav a{padding:.45rem .5rem;font-size:.92rem}
-  nav button{margin:0;font-size:.85rem;padding:.3rem .5rem}
+  #app{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  nav{display:grid;grid-template-columns:repeat(3,1fr);padding:.35rem;gap:.25rem;text-align:center}
+  nav strong,nav a small{display:none}
+  nav a,nav a.more{padding:.4rem .2rem;font-size:.9rem;border:1px solid #4d8a83;border-radius:6px}
+  nav a[data-v="q"]{margin:0}
+  nav button{margin:0;font-size:.85rem;padding:.3rem}
   #v-q{grid-template-columns:1fr}
   #listPane{border:0}
   #v-q #ans{display:none;padding:.9rem .8rem 3rem}
@@ -88,5 +94,6 @@ pre code{padding:0}
   #v-q.reading #ans{display:block}
   .back{display:inline-block;color:var(--teal);margin-bottom:.5rem}
   #pages{padding:.5rem}
-  .bar a{margin-left:0}
+  .bar{gap:.4rem .6rem;padding:.4rem .6rem}
+  .bar h2{width:100%}
 }
