@@ -7,7 +7,7 @@ const BN = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d
 const LET = { ka: 'ক', kha: 'খ', ga: 'গ', m: 'অঙ্ক' };
 const MAIN = '66864';
 let book = localStorage.getItem('book') || MAIN;
-const VER = '?v=12';
+const VER = '?v=13';
 let home, data, loaded, key, sec = '', order = 'rep', shown = [];
 
 /* ---------- login ---------- */
@@ -21,10 +21,34 @@ async function siteKey(email, password) {
   const raw = await derive(`${email.trim().toLowerCase()}\n${password}`, bytes('exam-guide-login-v1'), 600000);
   return [...raw].map(x => x.toString(16).padStart(2, '0')).join('');
 }
-async function fetchJson(file, withKey) {
-  const res = await fetch(file + VER);
-  if (!res.ok) throw new Error('load');
-  const buf = new Uint8Array(await res.arrayBuffer());
+/* a weak connection drops big files: try three times */
+async function download(url) {
+  for (let i = 1; ; i++) {
+    try {
+      const res = await fetch(url, i > 1 ? { cache: 'reload' } : {});
+      if (!res.ok) throw new Error('load');
+      return await res.arrayBuffer();
+    } catch (err) {
+      if (i === 3) throw err;
+      await new Promise(done => setTimeout(done, i * 1500));
+    }
+  }
+}
+/* a book is kept on this device (still encrypted) so it is downloaded only once; a new version replaces it */
+async function kept(file, version) {
+  const url = `${file}?h=${version}`;
+  const box = await self.caches?.open('books').catch(() => null);
+  const hit = await box?.match(url);
+  if (hit) return hit.arrayBuffer();
+  const buf = await download(url);
+  try {
+    for (const old of await box?.keys() || []) if (new URL(old.url).pathname.endsWith('/' + file)) await box.delete(old);
+    await box?.put(url, new Response(buf.slice(0)));
+  } catch { /* storage full or blocked: the book still opens */ }
+  return buf;
+}
+async function fetchJson(file, withKey, version) {
+  const buf = new Uint8Array(version ? await kept(file, version) : await download(file + VER));
   const aes = await crypto.subtle.importKey('raw', await derive(withKey, buf.slice(0, 16), 1000), 'AES-GCM', false, ['decrypt']);
   const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(16, 28) }, aes, buf.slice(28));
   return JSON.parse(new TextDecoder().decode(plain));
@@ -86,7 +110,13 @@ function info() {
 async function useBook() {
   if (loaded === book) return;
   const code = book;
-  const next = await fetchJson(code === MAIN ? 'data.enc' : `data_${code}.enc`, key);
+  $('#loading').hidden = false;
+  let next;
+  try {
+    next = await fetchJson(code === MAIN ? 'data.enc' : `data_${code}.enc`, key, home.find(x => x.code === code).v);
+  } finally {
+    $('#loading').hidden = true;
+  }
   if (code !== book) return;
   data = next;
   loaded = code;
