@@ -97,3 +97,6 @@ pre code{padding:0}
   .bar{gap:.4rem .6rem;padding:.4rem .6rem}
   .bar h2{width:100%}
 }
+
+#book{font:inherit;font-weight:600;width:100%;margin:0 0 .6rem;padding:.45rem .4rem;border-radius:6px;border:1px solid #4d8a83;background:#fff;color:var(--teal)}
+@media (max-width:760px){#book{grid-column:1/-1;margin:0;text-align:center}}

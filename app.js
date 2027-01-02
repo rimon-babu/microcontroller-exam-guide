@@ -4,24 +4,59 @@ pdfjs.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.mjs';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const BN = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
-const LET = { ka: 'ক', kha: 'খ', ga: 'গ' };
+const LET = { ka: 'ক', kha: 'খ', ga: 'গ', m: 'অঙ্ক' };
+const MAIN = '66864';
+let book = localStorage.getItem('book') || MAIN;
 let data, pin, sec = '', order = 'rep', shown = [];
 
 /* ---------- lock ---------- */
-async function open(password) {
-  const buf = new Uint8Array(await (await fetch('data.enc')).arrayBuffer());
+async function fetchData(password, code) {
+  const res = await fetch(code === MAIN ? 'data.enc' : `data_${code}.enc`);
+  if (!res.ok) throw new Error('load');
+  const buf = new Uint8Array(await res.arrayBuffer());
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
   const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: buf.slice(0, 16), iterations: 300000 },
     base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
   const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(16, 28) }, key, buf.slice(28));
-  data = JSON.parse(new TextDecoder().decode(plain));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+function showBook() {
+  const main = book === MAIN;
+  $('#book').value = book;
+  $$('.main').forEach(x => x.hidden = !main);
+  $$('.extra').forEach(x => x.hidden = main);
+  $('#find').value = '';
+  sec = '';
+  $$('#fsec button').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === ''));
+  list();
+}
+async function open(password) {
+  if (!$(`#book option[value="${book}"]`)) book = MAIN;
+  data = await fetchData(password, book);
   pin = password;
   $('#lock').hidden = true;
   $('#app').hidden = false;
   plan();
-  list();
+  showBook();
   route();
 }
+$('#book').onchange = async e => {
+  const code = e.target.value;
+  try {
+    const next = await fetchData(pin, code);
+    if (e.target.value !== code) return;
+    data = next;
+    book = code;
+    localStorage.setItem('book', code);
+    current = null;
+    showBook();
+    history.replaceState(null, '', '#pdf/questions');
+    route();
+  } catch {
+    e.target.value = book;
+    alert('বইটি লোড হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করো।');
+  }
+};
 $('#lock').addEventListener('submit', async e => {
   e.preventDefault();
   $('#msg').textContent = 'খুলছে…';
@@ -35,6 +70,7 @@ $('#lock').addEventListener('submit', async e => {
 $('#out').onclick = () => { localStorage.removeItem('pin'); history.replaceState(null, '', location.pathname); location.reload(); };
 
 /* ---------- questions ---------- */
+const chName = n => book === MAIN ? `অধ্যায় ${BN(n)}: ${data.ch[n]}` : data.ch[n];
 const badge = q => {
   const n = q.y.length;
   return `<span class="n ${n >= 4 ? 'n3' : n >= 2 ? 'n2' : n ? 'n1' : 'n0'}">${n ? BN(n) + ' বার' : 'সাজে.'}</span>`;
@@ -43,11 +79,11 @@ function list() {
   const term = $('#find').value.trim().toLowerCase();
   shown = data.q.filter(q => (!sec || q.s === sec) && (!term || (q.q + ' ' + q.a.replace(/<[^>]+>/g, ' ')).toLowerCase().includes(term)));
   shown = [...shown].sort(order === 'rep'
-    ? (a, b) => b.y.length - a.y.length || 'gakhaka'.indexOf(a.s) - 'gakhaka'.indexOf(b.s) || a.ch - b.ch
-    : (a, b) => a.ch - b.ch || 'kakhaga'.indexOf(a.s) - 'kakhaga'.indexOf(b.s) || a.no - b.no);
+    ? (a, b) => b.y.length - a.y.length || ['ga', 'kha', 'ka', 'm'].indexOf(a.s) - ['ga', 'kha', 'ka', 'm'].indexOf(b.s) || a.ch - b.ch
+    : (a, b) => a.ch - b.ch || ['ka', 'kha', 'ga', 'm'].indexOf(a.s) - ['ka', 'kha', 'ga', 'm'].indexOf(b.s) || a.no - b.no);
   let ch = 0;
   $('#list').innerHTML = shown.map(q => {
-    const head = order === 'ch' && q.ch !== ch ? `<li class="h">অধ্যায় ${BN(ch = q.ch)}: ${data.ch[q.ch]}</li>` : '';
+    const head = order === 'ch' && q.ch !== ch ? `<li class="h">${chName(ch = q.ch)}</li>` : '';
     return `${head}<li><a href="#q/${q.id}" data-id="${q.id}">${badge(q)}<span>${LET[q.s]}-${BN(q.no)}. ${q.q}</span></a></li>`;
   }).join('') || '<li class="h">কোনো প্রশ্ন মেলেনি। অন্য শব্দ দিয়ে খোঁজো।</li>';
 }
@@ -58,7 +94,7 @@ function answer(id) {
   i = shown.indexOf(q);
   const prev = shown[i - 1], next = i >= 0 ? shown[i + 1] : null;
   $('#ans').innerHTML = `<a class="back" href="#q">← প্রশ্ন তালিকা</a>
-    <div class="meta">${LET[q.s]} বিভাগ · অধ্যায় ${BN(q.ch)}: ${data.ch[q.ch]}</div>
+    <div class="meta">${LET[q.s]} বিভাগ · ${chName(q.ch)}</div>
     <h2>${q.q}</h2>
     <div class="meta">${badge(q)} ${q.y.length ? q.y.join(', ') : 'বইয়ের সুপার সাজেশন'}</div>
     <div class="body">${q.a}</div>
@@ -87,8 +123,10 @@ for (const [box, set] of [['#fsec', b => sec = b.dataset.s], ['#fsort', b => ord
 }
 
 /* ---------- PDF panel ---------- */
-const FILES = { guide: 'Exam_Guide.pdf', questions: 'Repeated_Questions.pdf', book: 'Book.pdf' };
-const TITLES = { guide: 'পরীক্ষার গাইড', questions: 'প্রশ্ন তালিকা', book: 'পুরো বই' };
+const files = () => book === MAIN
+  ? { guide: 'Exam_Guide.pdf', questions: 'Repeated_Questions.pdf', book: 'Book.pdf' }
+  : { questions: `Questions_${book}.pdf`, photos: `Photos_${book}.pdf` };
+const TITLES = { guide: 'পরীক্ষার গাইড', questions: 'প্রশ্ন তালিকা', book: 'পুরো বই', photos: 'কোন ছবি লাগবে' };
 let backTo = 0, doc, current, zoom = 1, watcher, ticket = 0;
 
 async function showPdf(name) {
@@ -103,7 +141,7 @@ async function showPdf(name) {
   doc?.loadingTask.destroy();
   doc = null;
   try {
-    const d = await pdfjs.getDocument({ url: FILES[name], password: pin, disableAutoFetch: true, disableStream: true }).promise;
+    const d = await pdfjs.getDocument({ url: files()[name], password: pin, disableAutoFetch: true, disableStream: true }).promise;
     if (mine !== ticket) return d.loadingTask.destroy();
     doc = d;
     $('#pdfnote').textContent = '';
@@ -207,13 +245,14 @@ function plan() {
 function route() {
   if (!data) return;
   const [v, arg] = (location.hash.slice(1) || 'pdf/questions').split('/');
-  const view = ['q', 'pdf', 'plan'].includes(v) ? v : 'pdf';
+  const view = (v === 'plan' && book !== MAIN) ? 'pdf' : ['q', 'pdf', 'plan'].includes(v) ? v : 'pdf';
   for (const x of ['q', 'pdf', 'plan']) $('#v-' + x).hidden = x !== view;
   if (view === 'q') {
     $('#v-q').classList.toggle('reading', !!arg);
     answer(arg || shown[0]?.id);
   }
-  const file = FILES[arg] ? arg : current || 'questions';
+  const have = files();
+  const file = have[arg] ? arg : have[current] ? current : 'questions';
   const at = view === 'pdf' ? 'pdf/' + file : view;
   $$('nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === at));
   if (view === 'pdf') showPdf(file);
