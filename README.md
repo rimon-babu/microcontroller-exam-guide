@@ -2,4 +2,4 @@
 
 লাইভ পেজ: https://rimon-babu.github.io/microcontroller-exam-guide/
 
-পাসওয়ার্ড লাগবে।
+ইমেইল ও পাসওয়ার্ড দিয়ে লগ ইন করতে হবে।

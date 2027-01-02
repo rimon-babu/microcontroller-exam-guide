@@ -7,36 +7,41 @@
 <title>পরীক্ষার প্রস্তুতি — ৪টি বই</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600&family=Noto+Serif+Bengali:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
-<form id="lock" autocomplete="off">
+<form id="lock">
   <h1>পরীক্ষার প্রস্তুতি</h1>
-  <p>৪টি বই · এক পাসওয়ার্ড</p>
+  <p>৪টি বই · নিজের অ্যাকাউন্টে লগ ইন</p>
+  <label for="email">ইমেইল</label>
+  <input id="email" type="email" autocomplete="username" required>
   <label for="pin">পাসওয়ার্ড</label>
-  <input id="pin" type="password" inputmode="numeric" required>
-  <label class="check"><input id="keep" type="checkbox"> এই ডিভাইসে মনে রাখো</label>
-  <button>খোলো</button>
+  <input id="pin" type="password" autocomplete="current-password" required>
+  <button>লগ ইন</button>
   <p id="msg" role="alert"></p>
 </form>
 
 <div id="app" hidden>
   <nav>
-    <select id="book" aria-label="বই বেছে নাও">
-      <option value="66864">মাইক্রোকন্ট্রোলার (৬৬৮৬৪)</option>
-      <option value="66841">নেটওয়ার্কস ও ফিল্টার (৬৬৮৪১)</option>
-      <option value="66853">অ্যাডভান্সড কমিউনিকেশন (৬৬৮৫৩)</option>
-      <option value="66861">ইলেকট্রনিক মেজারমেন্টস (৬৬৮৬১)</option>
-    </select>
+    <a href="#home" id="allbooks">← সব বই</a>
+    <a href="#info" data-v="info" id="bookname"></a>
     <a href="#pdf/questions" data-v="pdf/questions">প্রশ্ন তালিকা<small>কোনটা কত বার</small></a>
     <a class="main" href="#pdf/guide" data-v="pdf/guide">পরীক্ষার গাইড<small>উত্তর ও ডায়াগ্রাম</small></a>
     <a class="main" href="#pdf/book" data-v="pdf/book">পুরো বই<small>২১১ পৃষ্ঠা</small></a>
     <a class="extra" href="#pdf/photos" data-v="pdf/photos">ছবি লাগবে<small>কোন কোন উত্তর বাকি</small></a>
     <a href="#q" data-v="q" class="more">খুঁজে পড়ো</a>
     <a href="#plan" data-v="plan" class="more main">পরিকল্পনা</a>
-    <button id="out" type="button">লক করো</button>
+    <button id="out" type="button">লগ আউট</button>
   </nav>
+
+  <section id="v-home" hidden>
+    <header><h1>আমার বইগুলো</h1><button id="out2" type="button">লগ আউট</button></header>
+    <p>যে বইটা পড়বে সেটায় চাপ দাও।</p>
+    <div id="cards"></div>
+  </section>
+
+  <section id="v-info" hidden></section>
 
   <section id="v-q">
     <div id="listPane">
@@ -74,6 +79,6 @@
   <section id="v-plan" hidden></section>
 </div>
 
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>

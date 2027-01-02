@@ -7,67 +7,99 @@ const BN = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d
 const LET = { ka: 'ক', kha: 'খ', ga: 'গ', m: 'অঙ্ক' };
 const MAIN = '66864';
 let book = localStorage.getItem('book') || MAIN;
-let data, pin, sec = '', order = 'rep', shown = [];
+const VER = '?v=5';
+let home, data, loaded, key, sec = '', order = 'rep', shown = [];
 
-/* ---------- lock ---------- */
-async function fetchData(password, code) {
-  const res = await fetch(code === MAIN ? 'data.enc' : `data_${code}.enc`);
+/* ---------- login ---------- */
+const bytes = t => new TextEncoder().encode(t);
+async function derive(secret, salt, iterations) {
+  const base = await crypto.subtle.importKey('raw', bytes(secret), 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, base, 256));
+}
+/* the site key needs both the e-mail and the password; neither is written anywhere in the site */
+async function siteKey(email, password) {
+  const raw = await derive(`${email.trim().toLowerCase()}\n${password}`, bytes('exam-guide-login-v1'), 600000);
+  return [...raw].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+async function fetchJson(file, withKey) {
+  const res = await fetch(file + VER);
   if (!res.ok) throw new Error('load');
   const buf = new Uint8Array(await res.arrayBuffer());
-  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
-  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: buf.slice(0, 16), iterations: 300000 },
-    base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(16, 28) }, key, buf.slice(28));
+  const aes = await crypto.subtle.importKey('raw', await derive(withKey, buf.slice(0, 16), 1000), 'AES-GCM', false, ['decrypt']);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(16, 28) }, aes, buf.slice(28));
   return JSON.parse(new TextDecoder().decode(plain));
 }
-function showBook() {
+async function open(withKey) {
+  home = await fetchJson('home.enc', withKey);
+  key = withKey;
+  $('#lock').hidden = true;
+  $('#app').hidden = false;
+  plan();
+  cards();
+  await route();
+}
+$('#lock').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('#msg').textContent = 'খুলছে…';
+  try {
+    const k = await siteKey($('#email').value, $('#pin').value);
+    await open(k);
+    localStorage.setItem('key', k);
+    $('#msg').textContent = '';
+  } catch (err) {
+    $('#msg').textContent = err.name === 'OperationError' ? 'ইমেইল বা পাসওয়ার্ড মেলেনি। আবার দাও।' : 'লোড হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করো।';
+  }
+});
+$('#out').onclick = $('#out2').onclick = () => { localStorage.removeItem('key'); history.replaceState(null, '', location.pathname); location.reload(); };
+
+/* ---------- books ---------- */
+const coverOf = b => `<img src="data:image/jpeg;base64,${b.cover}" alt="${b.name} বইয়ের প্রচ্ছদ">`;
+const state = b => b.done === b.total ? '<span class="tag ok">সব উত্তর আছে</span>'
+  : `<span class="tag wait">উত্তর বাকি ${BN(b.total - b.done)}টি</span>`;
+function cards() {
+  $('#cards').innerHTML = home.map(b => `<a class="card" href="#info" data-code="${b.code}">${coverOf(b)}
+    <div><h2>${b.name}</h2>
+    <p>বিষয় কোড ${BN(b.code)} · ${BN(b.sem)}ষ্ঠ সেমিস্টার</p>
+    <p>${BN(b.total)}টি প্রশ্ন · ৪+ বার আসা ${BN(b.top)}টি</p>${state(b)}</div></a>`.replace('৪ষ্ঠ', '৪র্থ').replace('৫ষ্ঠ', '৫ম')).join('');
+}
+$('#cards').onclick = e => {
+  const card = e.target.closest('.card');
+  if (card) pick(card.dataset.code);
+};
+function pick(code) {
+  book = code;
+  localStorage.setItem('book', code);
+}
+function info() {
+  const b = home.find(x => x.code === book);
   const main = book === MAIN;
-  $('#book').value = book;
-  $$('.main').forEach(x => x.hidden = !main);
-  $$('.extra').forEach(x => x.hidden = main);
+  const go = [['pdf/questions', 'প্রশ্ন তালিকা', 'কোন প্রশ্ন কত বার এসেছে'], ['q', 'খুঁজে পড়ো', 'প্রশ্নে চাপ দিয়ে উত্তর দেখো'],
+    ...(main ? [['pdf/guide', 'পরীক্ষার গাইড', 'উত্তর ও ডায়াগ্রাম'], ['pdf/book', 'পুরো বই', '২১১ পৃষ্ঠা'], ['plan', 'পরিকল্পনা', 'কোন দিন কী পড়বে']]
+      : [['pdf/photos', 'ছবি লাগবে', 'কোন কোন উত্তরের ছবি দিতে হবে']])];
+  $('#v-info').innerHTML = `<div class="head">${coverOf(b)}<div><h1>${b.name}</h1><p>${b.en}</p>
+    <dl><dt>বিষয় কোড</dt><dd>${BN(b.code)}</dd><dt>সেমিস্টার</dt><dd>${BN(b.sem)}</dd><dt>লেখক</dt><dd>${b.authors}</dd></dl>${state(b)}</div></div>
+    <h2>প্রশ্নের হিসাব</h2><table><tr>${Object.keys(LET).filter(s => b.sec[s]).map(s => `<th>${LET[s]}</th>`).join('')}<th>মোট</th><th>৪+ বার</th></tr>
+    <tr>${Object.keys(LET).filter(s => b.sec[s]).map(s => `<td>${BN(b.sec[s])}</td>`).join('')}<td>${BN(b.total)}</td><td>${BN(b.top)}</td></tr></table>
+    <h2>কী দেখবে</h2><div class="go">${go.map(g => `<a href="#${g[0]}"><b>${g[1]}</b><small>${g[2]}</small></a>`).join('')}</div>`;
+}
+/* load the chosen book's questions once */
+async function useBook() {
+  if (loaded === book) return;
+  const code = book;
+  const next = await fetchJson(code === MAIN ? 'data.enc' : `data_${code}.enc`, key);
+  if (code !== book) return;
+  data = next;
+  loaded = code;
+  current = null;
+  const b = home.find(x => x.code === code);
+  $('#bookname').textContent = b.name;
+  $$('.main').forEach(x => x.hidden = code !== MAIN);
+  $$('.extra').forEach(x => x.hidden = code === MAIN);
   $('#find').value = '';
   sec = '';
   $$('#fsec button').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === ''));
   list();
 }
-async function open(password) {
-  if (!$(`#book option[value="${book}"]`)) book = MAIN;
-  data = await fetchData(password, book);
-  pin = password;
-  $('#lock').hidden = true;
-  $('#app').hidden = false;
-  plan();
-  showBook();
-  route();
-}
-$('#book').onchange = async e => {
-  const code = e.target.value;
-  try {
-    const next = await fetchData(pin, code);
-    if (e.target.value !== code) return;
-    data = next;
-    book = code;
-    localStorage.setItem('book', code);
-    current = null;
-    showBook();
-    history.replaceState(null, '', '#pdf/questions');
-    route();
-  } catch {
-    e.target.value = book;
-    alert('বইটি লোড হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করো।');
-  }
-};
-$('#lock').addEventListener('submit', async e => {
-  e.preventDefault();
-  $('#msg').textContent = 'খুলছে…';
-  try {
-    await open($('#pin').value);
-    if ($('#keep').checked) localStorage.setItem('pin', pin);
-  } catch (err) {
-    $('#msg').textContent = err.name === 'OperationError' ? 'পাসওয়ার্ড মেলেনি। আবার দাও।' : 'লোড হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করো।';
-  }
-});
-$('#out').onclick = () => { localStorage.removeItem('pin'); history.replaceState(null, '', location.pathname); location.reload(); };
 
 /* ---------- questions ---------- */
 const chName = n => book === MAIN ? `অধ্যায় ${BN(n)}: ${data.ch[n]}` : data.ch[n];
@@ -141,7 +173,7 @@ async function showPdf(name) {
   doc?.loadingTask.destroy();
   doc = null;
   try {
-    const d = await pdfjs.getDocument({ url: files()[name], password: pin, disableAutoFetch: true, disableStream: true }).promise;
+    const d = await pdfjs.getDocument({ url: files()[name] + VER, password: key.slice(0, 40), disableAutoFetch: true, disableStream: true }).promise;
     if (mine !== ticket) return d.loadingTask.destroy();
     doc = d;
     $('#pdfnote').textContent = '';
@@ -242,11 +274,26 @@ function plan() {
 }
 
 /* ---------- routing ---------- */
-function route() {
-  if (!data) return;
-  const [v, arg] = (location.hash.slice(1) || 'pdf/questions').split('/');
-  const view = (v === 'plan' && book !== MAIN) ? 'pdf' : ['q', 'pdf', 'plan'].includes(v) ? v : 'pdf';
-  for (const x of ['q', 'pdf', 'plan']) $('#v-' + x).hidden = x !== view;
+async function route() {
+  if (!key) return;
+  const [v, arg] = (location.hash.slice(1) || 'home').split('/');
+  const known = ['home', 'info', 'q', 'pdf', 'plan'].includes(v) ? v : 'home';
+  if (!home.some(b => b.code === book)) book = MAIN;
+  if (known !== 'home') {
+    try {
+      await useBook();
+    } catch {
+      alert('বইটি লোড হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করো।');
+      location.hash = '#home';
+      return;
+    }
+  }
+  const view = known === 'plan' && book !== MAIN ? 'info' : known;
+  for (const x of ['home', 'info', 'q', 'pdf', 'plan']) $('#v-' + x).hidden = x !== view;
+  $('#app').classList.toggle('home', view === 'home');
+  $('nav').hidden = view === 'home';
+  if (view === 'home') return;
+  if (view === 'info') info();
   if (view === 'q') {
     $('#v-q').classList.toggle('reading', !!arg);
     answer(arg || shown[0]?.id);
@@ -259,5 +306,13 @@ function route() {
 }
 addEventListener('hashchange', route);
 
-const saved = localStorage.getItem('pin');
-if (saved) open(saved).catch(() => localStorage.removeItem('pin'));
+localStorage.removeItem('pin');
+const saved = localStorage.getItem('key');
+if (saved) {
+  $('#lock').hidden = true;
+  open(saved).catch(err => {
+    if (err.name === 'OperationError') localStorage.removeItem('key');
+    $('#lock').hidden = false;
+    $('#msg').textContent = err.name === 'OperationError' ? 'আবার লগ ইন করো।' : 'লোড হয়নি। ইন্টারনেট দেখে পেজটা আবার খোলো।';
+  });
+}
