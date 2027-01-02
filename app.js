@@ -7,7 +7,7 @@ const BN = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d
 const LET = { ka: 'ক', kha: 'খ', ga: 'গ', m: 'অঙ্ক' };
 const MAIN = '66864';
 let book = localStorage.getItem('book') || MAIN;
-const VER = '?v=6';
+const VER = '?v=7';
 let home, data, loaded, key, sec = '', order = 'rep', shown = [];
 
 /* ---------- login ---------- */
@@ -36,6 +36,7 @@ async function open(withKey) {
   $('#app').hidden = false;
   plan();
   cards();
+  seedHistory();
   await route();
 }
 $('#lock').addEventListener('submit', async e => {
@@ -334,7 +335,7 @@ async function route() {
       await useBook();
     } catch {
       alert('বইটি লোড হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করো।');
-      location.hash = '#home';
+      go('#home');
       return;
     }
   }
@@ -356,6 +357,41 @@ async function route() {
   if (view === 'pdf') showPdf(file);
 }
 addEventListener('hashchange', route);
+
+/* Back button: home (0) -> inside a book (1) -> an open answer on a phone (2).
+   Moving around at the same level replaces the history entry, so Back goes up, not through every page. */
+const level = h => !h || h === '#home' ? 0 : h.startsWith('#q/') && matchMedia('(max-width:760px)').matches ? 2 : 1;
+let pending = null;
+function go(hash) {
+  const now = history.state?.d ?? level(location.hash), to = level(hash);
+  if (to < now) {
+    pending = hash;
+    history.go(to - now);
+    return;
+  }
+  history[to > now ? 'pushState' : 'replaceState']({ d: to }, '', hash);
+  route();
+}
+addEventListener('popstate', () => {
+  if (pending === null) return;
+  history.replaceState({ d: level(pending) }, '', pending);
+  pending = null;
+  route();
+});
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  go(a.getAttribute('href'));
+});
+/* opened straight on an inner page: put home underneath it */
+function seedHistory() {
+  const h = location.hash, d = level(h);
+  if (history.state || !d) return;
+  history.replaceState({ d: 0 }, '', '#home');
+  if (d === 2) history.pushState({ d: 1 }, '', '#q');
+  history.pushState({ d }, '', h);
+}
 
 localStorage.removeItem('pin');
 const saved = localStorage.getItem('key');
