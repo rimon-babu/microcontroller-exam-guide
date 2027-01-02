@@ -170,3 +170,18 @@ dt{color:var(--mute)}dd{margin:0;font-weight:600}
 .chap.imp{border:2px solid #d9a130}
 .star{display:inline-block;background:#f9e7b4;color:#6f5008;border-radius:4px;padding:0 .45rem;font:600 .82rem/1.7 "Hind Siliguri",sans-serif;vertical-align:.1rem}
 .body .src{color:var(--mute);font-size:.85rem;border-top:1px solid var(--line);padding-top:.4rem;margin-bottom:0}
+
+#v-test{overflow:auto;padding:1.5rem clamp(.8rem,4vw,3rem) 4rem}
+#v-test>*{max-width:46rem;margin-left:auto;margin-right:auto}
+#v-test h1{font-size:1.3rem;margin-top:.3rem;margin-bottom:0}
+#v-test h2{font-size:1.1rem;margin-top:1.6rem;margin-bottom:.4rem;text-align:center}
+#v-test h2 small{color:var(--mute);font:400 .85rem "Hind Siliguri",sans-serif}
+.back2{display:block;color:var(--teal)}
+.paper{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:.4rem 1rem .4rem 2.6rem;margin-top:0;margin-bottom:0}
+.paper li{padding:.55rem 0;border-bottom:1px solid var(--line)}
+.paper li:last-child{border:0}
+.paper p{margin:0}
+.paper summary{cursor:pointer;color:var(--teal);font-weight:600;margin:.3rem 0}
+.mark{align-items:center;font-size:.85rem;margin-top:.3rem}
+.mark span{color:var(--mute)}
+@media (max-width:760px){#v-test{padding:.9rem .7rem 3rem}.paper{padding-left:2rem;padding-right:.7rem}}

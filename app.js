@@ -7,7 +7,7 @@ const BN = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d
 const LET = { ka: 'ক', kha: 'খ', ga: 'গ', m: 'অঙ্ক' };
 const MAIN = '66864';
 let book = localStorage.getItem('book') || MAIN;
-const VER = '?v=11';
+const VER = '?v=12';
 let home, data, loaded, key, sec = '', order = 'rep', shown = [];
 
 /* ---------- login ---------- */
@@ -75,7 +75,7 @@ function info() {
   const b = home.find(x => x.code === book);
   const go = [['pdf/questions', 'প্রশ্ন তালিকা', 'কোন প্রশ্ন কত বার এসেছে'], ['q', 'খুঁজে পড়ো', 'প্রশ্নে চাপ দিয়ে উত্তর দেখো'],
     ...(b.pages ? [['pdf/guide', 'পরীক্ষার গাইড', 'উত্তর ও ডায়াগ্রাম'], ['pdf/book', 'পুরো বই', `${BN(b.pages)} পৃষ্ঠা`]] : []),
-    ['plan', 'পরিকল্পনা', 'কোন দিন কী পড়বে'], ...(waiting(b) ? [['check', 'ছবি লাগবে', 'ছবি তুলে টিক দাও']] : [])];
+    ['plan', 'পরিকল্পনা', 'কোন দিন কী পড়বে'], ['test', 'মডেল টেস্ট', 'বোর্ডের মতো ৫টা প্রশ্নপত্র'], ...(waiting(b) ? [['check', 'ছবি লাগবে', 'ছবি তুলে টিক দাও']] : [])];
   $('#v-info').innerHTML = `<div class="head">${coverOf(b)}<div><h1>${b.name}</h1><p>${b.en}</p>
     <dl><dt>বিষয় কোড</dt><dd>${BN(b.code)}</dd><dt>সেমিস্টার</dt><dd>${BN(b.sem)}</dd><dt>লেখক</dt><dd>${b.authors}</dd></dl>${state(b)}</div></div>
     <h2>প্রশ্নের হিসাব</h2><table><tr>${Object.keys(LET).filter(s => b.sec[s]).map(s => `<th>${LET[s]}</th>`).join('')}<th>মোট</th><th>৪+ বার</th></tr>
@@ -121,6 +121,16 @@ function list() {
     return `${head}<li><a href="#q/${q.id}" data-id="${q.id}">${badge(q)}<span>${LET[q.s]}-${BN(q.no)}. ${q.q}</span></a></li>`;
   }).join('') || '<li class="h">কোনো প্রশ্ন মেলেনি। অন্য শব্দ দিয়ে খোঁজো।</li>';
 }
+function figures(root) {
+  root.querySelectorAll('img[data-f]').forEach(img => {
+    img.src = 'data:image/jpeg;base64,' + data.fig[img.dataset.f];
+    const box = document.createElement('div');
+    box.className = 'fig';
+    img.replaceWith(box);
+    box.append(img);
+    img.onclick = () => img.classList.toggle('big');
+  });
+}
 function answer(id) {
   let i = shown.findIndex(q => q.id === id);
   const q = i >= 0 ? shown[i] : data.q.find(x => x.id === id) || shown[0];
@@ -133,14 +143,7 @@ function answer(id) {
     <div class="meta">${badge(q)} ${q.y.length ? q.y.join(', ') : 'বইয়ের সুপার সাজেশন'}</div>
     <div class="body">${q.a}</div>
     <div class="step">${prev ? `<a href="#q/${prev.id}">← আগেরটা</a>` : '<span></span>'}${next ? `<a href="#q/${next.id}">পরেরটা →</a>` : ''}</div>`;
-  $$('#ans img[data-f]').forEach(img => {
-    img.src = 'data:image/jpeg;base64,' + data.fig[img.dataset.f];
-    const box = document.createElement('div');
-    box.className = 'fig';
-    img.replaceWith(box);
-    box.append(img);
-    img.onclick = () => img.classList.toggle('big');
-  });
+  figures($('#ans'));
   $('#ans').scrollTop = 0;
   $$('#list a').forEach(a => a.toggleAttribute('aria-current', a.dataset.id === q.id));
 }
@@ -335,11 +338,119 @@ $('#v-check').onchange = e => {
   redraw();
 };
 
+/* ---------- model test papers (marks and question counts as on the board papers photographed in each book) ---------- */
+const PAPER = {
+  66864: { full: 60, per: { ka: 1, kha: 2, ga: 6 }, ga: 6 },
+  66861: { full: 60, per: { ka: 1, kha: 2, ga: 6 }, ga: 6 },
+  66841: { full: 90, per: { ka: 2, kha: 3, ga: 8 }, ga: 7 },
+  66853: { full: 90, per: { ka: 2, kha: 3, ga: 8 }, ga: 7 },
+};
+const SETS = 5, HOURS = 3, PASS = .4;
+/* often asked counts most, recent years count a little extra */
+const score = q => q.y.length + .5 * q.y.filter(y => parseInt(y) >= 2018).length;
+const words = t => t.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '');
+/* five papers with no question repeated: set 1 gets the likeliest ones, and a paper avoids piling up one chapter */
+function papers() {
+  const f = PAPER[book], sets = Array.from({ length: SETS }, () => ({}));
+  for (const [s, count] of [['ka', 10], ['kha', 10], ['ga', f.ga]]) {
+    const pool = data.q.filter(q => q.s === s).sort((a, b) => score(b) - score(a) || a.ch - b.ch || a.no - b.no);
+    const seen = new Set();
+    for (const set of sets) {
+      const list = set[s] = [], used = {};
+      while (list.length < count && pool.length) {
+        let best = 0, top = -Infinity;
+        pool.forEach((q, i) => { const v = score(q) - 2 * (used[q.ch] || 0); if (v > top) { top = v; best = i; } });
+        const q = pool.splice(best, 1)[0];
+        if (seen.has(words(q.q))) continue;
+        seen.add(words(q.q));
+        used[q.ch] = (used[q.ch] || 0) + 1;
+        list.push(q);
+      }
+      list.sort((a, b) => a.ch - b.ch);
+    }
+  }
+  return sets;
+}
+let setNo = 0;
+const testKey = () => `test_${book}_${setNo}`;
+const attempt = () => JSON.parse(localStorage.getItem(testKey()) || '{"marks":{}}');
+const save = t => localStorage.setItem(testKey(), JSON.stringify(t));
+function total(paper, t) {
+  const f = PAPER[book];
+  const got = s => paper[s].map(q => (t.marks[q.id] || 0) * f.per[s]);
+  return [...got('ka'), ...got('kha'), ...got('ga').sort((a, b) => b - a).slice(0, 5)].reduce((a, b) => a + b, 0);
+}
+function testView(arg) {
+  const f = PAPER[book];
+  setNo = +arg >= 1 && +arg <= SETS ? +arg : 0;
+  if (!setNo) {
+    $('#v-test').innerHTML = `<h1>মডেল টেস্ট</h1>
+      <p>বোর্ডের প্রশ্নের মতো ${BN(SETS)}টা প্রশ্নপত্র। পূর্ণমান ${BN(f.full)}, সময় ${BN(HOURS)} ঘণ্টা। কোনো প্রশ্ন দুই সেটে নেই।</p>
+      <p><b>সেট ১</b>-এ সবচেয়ে বেশি আসা প্রশ্নগুলো, তাই আগে পড়ে এটা দাও। এটা আগের সালের হিসাব থেকে অনুমান, বোর্ডে হুবহু এগুলোই আসবে তা নিশ্চিত নয়।</p>
+      ${data.q.some(q => q.s === 'm') ? '<p>অঙ্ক এই প্রশ্নপত্রে রাখা হয়নি। “খুঁজে পড়ো” থেকে “অঙ্ক” বেছে আলাদা করে অনুশীলন করো।</p>' : ''}
+      <div class="go">${Array.from({ length: SETS }, (_, i) => {
+        setNo = i + 1;
+        const t = attempt();
+        return `<a href="#test/${i + 1}"><b>সেট ${BN(i + 1)}</b><small>${t.shown ? `তুমি পেয়েছ ${BN(total(papers()[i], t))} / ${BN(f.full)}` : t.start ? 'চলছে' : 'দেওয়া হয়নি'}</small></a>`;
+      }).join('')}</div>`;
+    setNo = 0;
+    return;
+  }
+  const paper = papers()[setNo - 1], t = attempt();
+  let serial = 0;
+  const part = (s, title, count) => `<h2>${title} <small>(মান: ${BN(f.per[s])} × ${BN(count)} = ${BN(f.per[s] * count)})</small></h2>
+    <ol class="paper">${paper[s].map(q => `<li value="${++serial}"><p>${q.q}</p>${!t.shown ? '' : `<details><summary>উত্তর দেখো</summary><div class="body">${q.a}</div></details>
+      <div class="seg mark" data-id="${q.id}"><span>নিজেকে নম্বর দাও:</span>${[[1, 'পুরো'], [.5, 'অর্ধেক'], [0, 'শূন্য']].map(([v, name]) =>
+        `<button type="button" data-v="${v}" aria-pressed="${t.marks[q.id] === v}">${name}</button>`).join('')}</div>`}</li>`).join('')}</ol>`;
+  $('#v-test').innerHTML = `<a class="back2" href="#test">← সব সেট</a>
+    <h1>${home.find(b => b.code === book).name}</h1>
+    <p>মডেল টেস্ট · সেট ${BN(setNo)} · বিষয় কোড ${BN(book)} · সময় ${BN(HOURS)} ঘণ্টা · পূর্ণমান ${BN(f.full)}</p>
+    <p>ক ও খ বিভাগের সব প্রশ্নের এবং গ বিভাগের যে কোনো ৫টির উত্তর দাও।</p>
+    <div class="progress">${t.shown ? `<b id="score"></b>` : t.start ? '<b>বাকি সময় <span id="clock"></span></b>' : '<button type="button" data-do="start">পরীক্ষা শুরু করো</button>'}
+      ${t.shown ? '' : '<button type="button" data-do="show">লেখা শেষ, উত্তর দেখাও</button>'}
+      ${t.start || t.shown ? '<button type="button" data-do="reset">আবার দেবো</button>' : ''}</div>
+    ${part('ka', 'ক বিভাগ', 10)}${part('kha', 'খ বিভাগ', 10)}${part('ga', 'গ বিভাগ', 5)}`;
+  figures($('#v-test'));
+  tick();
+  result(paper, t);
+}
+function result(paper, t) {
+  if (!$('#score')) return;
+  const got = total(paper, t), full = PAPER[book].full, need = Math.ceil(full * PASS);
+  $('#score').textContent = `তুমি পেয়েছ ${BN(got)} / ${BN(full)} — ${got >= need ? 'পাস' : `পাসের জন্য আরও ${BN(need - got)} লাগবে`} (পাস নম্বর ${BN(need)} ধরে)`;
+}
+function tick() {
+  const el = $('#clock');
+  if (!el) return;
+  const left = Math.max(0, attempt().start + HOURS * 3600e3 - Date.now());
+  const two = n => String(n).padStart(2, '0');
+  el.textContent = left ? BN(`${Math.floor(left / 3600e3)}:${two(Math.floor(left / 60e3) % 60)}:${two(Math.floor(left / 1e3) % 60)}`) : 'শেষ';
+}
+setInterval(() => { if (setNo && !$('#v-test').hidden) tick(); }, 1000);
+$('#v-test').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const t = attempt(), row = b.closest('.mark');
+  if (row) {
+    t.marks[row.dataset.id] = +b.dataset.v;
+    save(t);
+    [...row.querySelectorAll('button')].forEach(x => x.setAttribute('aria-pressed', x === b));
+    result(papers()[setNo - 1], t);
+    return;
+  }
+  if (b.dataset.do === 'start') t.start = Date.now();
+  if (b.dataset.do === 'show') t.shown = true;
+  if (b.dataset.do === 'reset') localStorage.removeItem(testKey()); else save(t);
+  const at = $('#v-test').scrollTop;
+  testView(String(setNo));
+  $('#v-test').scrollTop = b.dataset.do === 'start' ? at : 0;
+};
+
 /* ---------- routing ---------- */
 async function route() {
   if (!key) return;
   const [v, arg] = (location.hash.slice(1) || 'home').split('/');
-  const known = ['home', 'info', 'q', 'pdf', 'plan', 'check'].includes(v) ? v : 'home';
+  const known = ['home', 'info', 'q', 'pdf', 'plan', 'check', 'test'].includes(v) ? v : 'home';
   if (!home.some(b => b.code === book)) book = MAIN;
   if (known !== 'home') {
     try {
@@ -351,12 +462,13 @@ async function route() {
     }
   }
   const view = known === 'check' && !waiting(home.find(b => b.code === book)) ? 'info' : known;
-  for (const x of ['home', 'info', 'q', 'pdf', 'plan', 'check']) $('#v-' + x).hidden = x !== view;
+  for (const x of ['home', 'info', 'q', 'pdf', 'plan', 'check', 'test']) $('#v-' + x).hidden = x !== view;
   $('#app').classList.toggle('home', view === 'home');
   $('nav').hidden = view === 'home';
   if (view === 'home') return;
   if (view === 'info') info();
   if (view === 'plan') plan();
+  if (view === 'test') testView(arg);
   if (view === 'check') checklist();
   if (view === 'q') {
     $('#v-q').classList.toggle('reading', !!arg);
