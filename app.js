@@ -7,7 +7,7 @@ const BN = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d
 const LET = { ka: 'ক', kha: 'খ', ga: 'গ', m: 'অঙ্ক' };
 const MAIN = '66864';
 let book = localStorage.getItem('book') || MAIN;
-const VER = '?v=7';
+const VER = '?v=8';
 let home, data, loaded, key, sec = '', order = 'rep', shown = [];
 
 /* ---------- login ---------- */
@@ -283,17 +283,18 @@ function checklist() {
   const all = data.need.flatMap(c => c.groups.flatMap(g => g.items));
   const count = items => items.filter(n => done.has(n.k)).length;
   const chips = items => items.filter(n => !onlyLeft || !done.has(n.k)).map(n =>
-    `<button type="button" class="chip${n.hot ? ' hot' : ''}" data-k="${n.k}" aria-pressed="${done.has(n.k)}">${n.t}</button>`).join('');
+    `<button type="button" class="chip${n.hot ? ' hot' : ''}" data-k="${n.k}" aria-pressed="${done.has(n.k)}">
+      <span class="tick"></span><span class="no">${n.t}</span><span><span class="qt">${n.q}</span><small>উত্তর আছে: ${n.where} · বোর্ডে ${BN(n.n)} বার</small></span></button>`).join('');
   const chapters = data.need.map((c, i) => {
     const items = c.groups.flatMap(g => g.items);
     const rows = c.groups.map((g, j) => {
       const inner = chips(g.items);
       return inner ? `<div class="grp"><label><input type="checkbox" data-g="${i}.${j}" ${count(g.items) === g.items.length ? 'checked' : ''}> ${g.name} <small>${BN(count(g.items))}/${BN(g.items.length)}</small></label><div>${inner}</div></div>` : '';
     }).join('');
-    return rows ? `<div class="chap${c.imp ? ' imp' : ''}"><h2>অধ্যায় ${BN(c.ch)} ${c.imp ? '<span class="star">★ খুব দরকারি</span>' : ''} <small>বোর্ডে ${BN(c.times)} বার ·</small> <small>${BN(count(items))}/${BN(items.length)} তোলা হয়েছে</small></h2>${rows}</div>` : '';
+    return rows ? `<div class="chap${c.imp ? ' imp' : ''}"><h2>অনুশীলনী ${BN(c.ch)} ${c.imp ? '<span class="star">★ খুব দরকারি</span>' : ''} <small>বোর্ডে ${BN(c.times)} বার ·</small> <small>${BN(count(items))}/${BN(items.length)} তোলা হয়েছে</small></h2>${rows}</div>` : '';
   }).join('');
   $('#v-check').innerHTML = `<h1>কোন কোন ছবি লাগবে</h1>
-    <p>প্রতিটা অধ্যায়ের অনুশীলনী খুলে নিচের নম্বরের উত্তরের ছবি তোলো। তোলা হলে নম্বরে চাপ দাও, পুরো সারি হলে বাম পাশের ঘরে টিক দাও। <b class="hotkey">লাল ঘেরা</b> নম্বর ৪ বার বা তার বেশি এসেছে।</p>
+    <p>প্রতিটা প্রশ্নের নিচে লেখা আছে উত্তর কোথায়। সেই পৃষ্ঠার ছবি তোলার পর প্রশ্নটায় চাপ দাও, টিক পড়বে। <b class="hotkey">লাল দাগ</b> দেওয়া প্রশ্ন ৪ বার বা তার বেশি এসেছে।</p>
     <div class="progress"><b>${BN(count(all))} / ${BN(all.length)}</b> তোলা হয়েছে<progress max="${all.length}" value="${count(all)}"></progress>
     <label><input type="checkbox" id="left" ${onlyLeft ? 'checked' : ''}> শুধু বাকিগুলো দেখাও</label></div>
     <p><span class="star">★ খুব দরকারি</span> অধ্যায়: ${data.need.filter(c => c.imp).map(c => BN(c.ch)).join(', ')}। এগুলোতে বেশি মন দাও, ছবিও আগে তোলো।</p>
