@@ -144,3 +144,22 @@ dt{color:var(--mute)}dd{margin:0;font-weight:600}
   .head img{width:10rem}
   .head>div{width:100%}
 }
+#v-check{overflow:auto;padding:1.5rem clamp(.8rem,4vw,3rem) 4rem}
+#v-check>*{max-width:52rem;margin-left:auto;margin-right:auto}
+#v-check h1{font-size:1.4rem;margin:0 auto}
+#v-check input[type="checkbox"]{width:1.15rem;height:1.15rem;accent-color:var(--teal);vertical-align:-.2rem;margin-right:.3rem}
+.hotkey{white-space:nowrap;border:2px solid #c0503a;border-radius:5px;padding:0 .3rem;font-weight:600}
+.progress{position:sticky;top:-1.5rem;z-index:1;background:var(--tint);border:1px solid var(--line);border-radius:10px;padding:.6rem .9rem;display:flex;flex-wrap:wrap;gap:.4rem 1rem;align-items:center}
+.progress progress{flex:1;min-width:8rem;accent-color:var(--teal)}
+.chap{background:var(--paper);border:1px solid var(--line);border-radius:10px;margin-top:1rem;padding:.2rem .9rem .5rem}
+.chap h2{font-size:1.1rem;margin:.6rem 0 .2rem}
+.chap h2 small,.grp small{color:var(--mute);font:400 .82rem "Hind Siliguri",sans-serif}
+.grp{display:grid;grid-template-columns:11rem minmax(0,1fr);gap:.5rem;padding:.6rem 0;border-top:1px solid var(--line)}
+.grp>div{display:flex;flex-wrap:wrap;gap:.35rem}
+.chip{min-width:2.6rem;min-height:2.4rem;padding:.2rem .6rem}
+.chip.hot{border:2px solid #c0503a;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.chip[aria-pressed="true"]::before{content:"✓ "}
+@media (max-width:760px){#v-check{padding:.9rem .7rem 3rem}.progress{top:-.9rem}.grp{grid-template-columns:1fr}}
+.chap.imp{border:2px solid #d9a130}
+.star{display:inline-block;background:#f9e7b4;color:#6f5008;border-radius:4px;padding:0 .45rem;font:600 .82rem/1.7 "Hind Siliguri",sans-serif;vertical-align:.1rem}

@@ -7,7 +7,7 @@ const BN = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d
 const LET = { ka: 'ক', kha: 'খ', ga: 'গ', m: 'অঙ্ক' };
 const MAIN = '66864';
 let book = localStorage.getItem('book') || MAIN;
-const VER = '?v=5';
+const VER = '?v=6';
 let home, data, loaded, key, sec = '', order = 'rep', shown = [];
 
 /* ---------- login ---------- */
@@ -75,7 +75,7 @@ function info() {
   const main = book === MAIN;
   const go = [['pdf/questions', 'প্রশ্ন তালিকা', 'কোন প্রশ্ন কত বার এসেছে'], ['q', 'খুঁজে পড়ো', 'প্রশ্নে চাপ দিয়ে উত্তর দেখো'],
     ...(main ? [['pdf/guide', 'পরীক্ষার গাইড', 'উত্তর ও ডায়াগ্রাম'], ['pdf/book', 'পুরো বই', '২১১ পৃষ্ঠা'], ['plan', 'পরিকল্পনা', 'কোন দিন কী পড়বে']]
-      : [['pdf/photos', 'ছবি লাগবে', 'কোন কোন উত্তরের ছবি দিতে হবে']])];
+      : [['check', 'ছবি লাগবে', 'ছবি তুলে টিক দাও']])];
   $('#v-info').innerHTML = `<div class="head">${coverOf(b)}<div><h1>${b.name}</h1><p>${b.en}</p>
     <dl><dt>বিষয় কোড</dt><dd>${BN(b.code)}</dd><dt>সেমিস্টার</dt><dd>${BN(b.sem)}</dd><dt>লেখক</dt><dd>${b.authors}</dd></dl>${state(b)}</div></div>
     <h2>প্রশ্নের হিসাব</h2><table><tr>${Object.keys(LET).filter(s => b.sec[s]).map(s => `<th>${LET[s]}</th>`).join('')}<th>মোট</th><th>৪+ বার</th></tr>
@@ -157,8 +157,8 @@ for (const [box, set] of [['#fsec', b => sec = b.dataset.s], ['#fsort', b => ord
 /* ---------- PDF panel ---------- */
 const files = () => book === MAIN
   ? { guide: 'Exam_Guide.pdf', questions: 'Repeated_Questions.pdf', book: 'Book.pdf' }
-  : { questions: `Questions_${book}.pdf`, photos: `Photos_${book}.pdf` };
-const TITLES = { guide: 'পরীক্ষার গাইড', questions: 'প্রশ্ন তালিকা', book: 'পুরো বই', photos: 'কোন ছবি লাগবে' };
+  : { questions: `Questions_${book}.pdf` };
+const TITLES = { guide: 'পরীক্ষার গাইড', questions: 'প্রশ্ন তালিকা', book: 'পুরো বই' };
 let backTo = 0, doc, current, zoom = 1, watcher, ticket = 0;
 
 async function showPdf(name) {
@@ -273,11 +273,61 @@ function plan() {
     <h2>১৫ দিনে পড়া</h2><table><tr><th>দিন</th><th>কী পড়বে</th></tr>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`;
 }
 
+/* ---------- photo checklist (ticks are kept in this browser) ---------- */
+const shot = () => new Set(JSON.parse(localStorage.getItem('shot_' + book) || '[]'));
+const keep = set => localStorage.setItem('shot_' + book, JSON.stringify([...set]));
+let onlyLeft = false;
+function checklist() {
+  const done = shot();
+  const all = data.need.flatMap(c => c.groups.flatMap(g => g.items));
+  const count = items => items.filter(n => done.has(n.k)).length;
+  const chips = items => items.filter(n => !onlyLeft || !done.has(n.k)).map(n =>
+    `<button type="button" class="chip${n.hot ? ' hot' : ''}" data-k="${n.k}" aria-pressed="${done.has(n.k)}">${n.t}</button>`).join('');
+  const chapters = data.need.map((c, i) => {
+    const items = c.groups.flatMap(g => g.items);
+    const rows = c.groups.map((g, j) => {
+      const inner = chips(g.items);
+      return inner ? `<div class="grp"><label><input type="checkbox" data-g="${i}.${j}" ${count(g.items) === g.items.length ? 'checked' : ''}> ${g.name} <small>${BN(count(g.items))}/${BN(g.items.length)}</small></label><div>${inner}</div></div>` : '';
+    }).join('');
+    return rows ? `<div class="chap${c.imp ? ' imp' : ''}"><h2>অধ্যায় ${BN(c.ch)} ${c.imp ? '<span class="star">★ খুব দরকারি</span>' : ''} <small>বোর্ডে ${BN(c.times)} বার ·</small> <small>${BN(count(items))}/${BN(items.length)} তোলা হয়েছে</small></h2>${rows}</div>` : '';
+  }).join('');
+  $('#v-check').innerHTML = `<h1>কোন কোন ছবি লাগবে</h1>
+    <p>প্রতিটা অধ্যায়ের অনুশীলনী খুলে নিচের নম্বরের উত্তরের ছবি তোলো। তোলা হলে নম্বরে চাপ দাও, পুরো সারি হলে বাম পাশের ঘরে টিক দাও। <b class="hotkey">লাল ঘেরা</b> নম্বর ৪ বার বা তার বেশি এসেছে।</p>
+    <div class="progress"><b>${BN(count(all))} / ${BN(all.length)}</b> তোলা হয়েছে<progress max="${all.length}" value="${count(all)}"></progress>
+    <label><input type="checkbox" id="left" ${onlyLeft ? 'checked' : ''}> শুধু বাকিগুলো দেখাও</label></div>
+    <p><span class="star">★ খুব দরকারি</span> অধ্যায়: ${data.need.filter(c => c.imp).map(c => BN(c.ch)).join(', ')}। এগুলোতে বেশি মন দাও, ছবিও আগে তোলো।</p>
+    ${chapters || '<p><b>সব ছবি তোলা হয়ে গেছে।</b></p>'}`;
+}
+function redraw(focus) {
+  const at = $('#v-check').scrollTop;
+  checklist();
+  $('#v-check').scrollTop = at;
+  if (focus) $(focus)?.focus({ preventScroll: true });
+}
+$('#v-check').onclick = e => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  const done = shot(), k = b.dataset.k;
+  done.has(k) ? done.delete(k) : done.add(k);
+  keep(done);
+  redraw(`.chip[data-k="${k}"]`);
+};
+$('#v-check').onchange = e => {
+  if (e.target.id === 'left') onlyLeft = e.target.checked;
+  else {
+    const [i, j] = e.target.dataset.g.split('.');
+    const done = shot();
+    data.need[i].groups[j].items.forEach(n => e.target.checked ? done.add(n.k) : done.delete(n.k));
+    keep(done);
+  }
+  redraw();
+};
+
 /* ---------- routing ---------- */
 async function route() {
   if (!key) return;
   const [v, arg] = (location.hash.slice(1) || 'home').split('/');
-  const known = ['home', 'info', 'q', 'pdf', 'plan'].includes(v) ? v : 'home';
+  const known = ['home', 'info', 'q', 'pdf', 'plan', 'check'].includes(v) ? v : 'home';
   if (!home.some(b => b.code === book)) book = MAIN;
   if (known !== 'home') {
     try {
@@ -288,12 +338,13 @@ async function route() {
       return;
     }
   }
-  const view = known === 'plan' && book !== MAIN ? 'info' : known;
-  for (const x of ['home', 'info', 'q', 'pdf', 'plan']) $('#v-' + x).hidden = x !== view;
+  const view = (known === 'plan' && book !== MAIN) || (known === 'check' && book === MAIN) ? 'info' : known;
+  for (const x of ['home', 'info', 'q', 'pdf', 'plan', 'check']) $('#v-' + x).hidden = x !== view;
   $('#app').classList.toggle('home', view === 'home');
   $('nav').hidden = view === 'home';
   if (view === 'home') return;
   if (view === 'info') info();
+  if (view === 'check') checklist();
   if (view === 'q') {
     $('#v-q').classList.toggle('reading', !!arg);
     answer(arg || shown[0]?.id);
