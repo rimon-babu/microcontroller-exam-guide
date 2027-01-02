@@ -169,3 +169,4 @@ dt{color:var(--mute)}dd{margin:0;font-weight:600}
 @media (max-width:760px){#v-check{padding:.9rem .7rem 3rem}.progress{top:-.9rem}.chip{grid-template-columns:1.3rem minmax(0,1fr);gap:.2rem .55rem}.chip .tick{grid-row:span 2}}
 .chap.imp{border:2px solid #d9a130}
 .star{display:inline-block;background:#f9e7b4;color:#6f5008;border-radius:4px;padding:0 .45rem;font:600 .82rem/1.7 "Hind Siliguri",sans-serif;vertical-align:.1rem}
+.body .src{color:var(--mute);font-size:.85rem;border-top:1px solid var(--line);padding-top:.4rem;margin-bottom:0}
