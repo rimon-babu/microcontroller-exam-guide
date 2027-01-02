@@ -7,7 +7,7 @@ const BN = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d
 const LET = { ka: 'ক', kha: 'খ', ga: 'গ', m: 'অঙ্ক' };
 const MAIN = '66864';
 let book = localStorage.getItem('book') || MAIN;
-const VER = '?v=9';
+const VER = '?v=10';
 let home, data, loaded, key, sec = '', order = 'rep', shown = [];
 
 /* ---------- login ---------- */
@@ -293,6 +293,10 @@ function checklist() {
     }).join('');
     return rows ? `<div class="chap${c.imp ? ' imp' : ''}"><h2>অনুশীলনী ${BN(c.ch)} ${c.imp ? '<span class="star">★ খুব দরকারি</span>' : ''} <small>বোর্ডে ${BN(c.times)} বার ·</small> <small>${BN(count(items))}/${BN(items.length)} তোলা হয়েছে</small></h2>${rows}</div>` : '';
   }).join('');
+  if (!all.length) {
+    $('#v-check').innerHTML = '<h1>কোন কোন ছবি লাগবে</h1><p><b>সব ছবি তোলা হয়ে গেছে।</b> এই বইয়ের সব প্রশ্নের উত্তর দেওয়া আছে।</p>';
+    return;
+  }
   $('#v-check').innerHTML = `<h1>কোন কোন ছবি লাগবে</h1>
     <p>প্রতিটা প্রশ্নের নিচে লেখা আছে উত্তর কোথায়। সেই পৃষ্ঠার ছবি তোলার পর প্রশ্নটায় চাপ দাও, টিক পড়বে। <b class="hotkey">লাল দাগ</b> দেওয়া প্রশ্ন ৪ বার বা তার বেশি এসেছে।</p>
     <div class="progress"><b>${BN(count(all))} / ${BN(all.length)}</b> তোলা হয়েছে<progress max="${all.length}" value="${count(all)}"></progress>
