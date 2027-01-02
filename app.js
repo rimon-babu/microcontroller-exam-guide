@@ -7,7 +7,7 @@ const BN = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d
 const LET = { ka: 'ক', kha: 'খ', ga: 'গ', m: 'অঙ্ক' };
 const MAIN = '66864';
 let book = localStorage.getItem('book') || MAIN;
-const VER = '?v=10';
+const VER = '?v=11';
 let home, data, loaded, key, sec = '', order = 'rep', shown = [];
 
 /* ---------- login ---------- */
@@ -34,7 +34,6 @@ async function open(withKey) {
   key = withKey;
   $('#lock').hidden = true;
   $('#app').hidden = false;
-  plan();
   cards();
   seedHistory();
   await route();
@@ -71,12 +70,12 @@ function pick(code) {
   book = code;
   localStorage.setItem('book', code);
 }
+const waiting = b => b.done < b.total;
 function info() {
   const b = home.find(x => x.code === book);
-  const main = book === MAIN;
   const go = [['pdf/questions', 'প্রশ্ন তালিকা', 'কোন প্রশ্ন কত বার এসেছে'], ['q', 'খুঁজে পড়ো', 'প্রশ্নে চাপ দিয়ে উত্তর দেখো'],
-    ...(main ? [['pdf/guide', 'পরীক্ষার গাইড', 'উত্তর ও ডায়াগ্রাম'], ['pdf/book', 'পুরো বই', '২১১ পৃষ্ঠা'], ['plan', 'পরিকল্পনা', 'কোন দিন কী পড়বে']]
-      : [['check', 'ছবি লাগবে', 'ছবি তুলে টিক দাও']])];
+    ...(b.pages ? [['pdf/guide', 'পরীক্ষার গাইড', 'উত্তর ও ডায়াগ্রাম'], ['pdf/book', 'পুরো বই', `${BN(b.pages)} পৃষ্ঠা`]] : []),
+    ['plan', 'পরিকল্পনা', 'কোন দিন কী পড়বে'], ...(waiting(b) ? [['check', 'ছবি লাগবে', 'ছবি তুলে টিক দাও']] : [])];
   $('#v-info').innerHTML = `<div class="head">${coverOf(b)}<div><h1>${b.name}</h1><p>${b.en}</p>
     <dl><dt>বিষয় কোড</dt><dd>${BN(b.code)}</dd><dt>সেমিস্টার</dt><dd>${BN(b.sem)}</dd><dt>লেখক</dt><dd>${b.authors}</dd></dl>${state(b)}</div></div>
     <h2>প্রশ্নের হিসাব</h2><table><tr>${Object.keys(LET).filter(s => b.sec[s]).map(s => `<th>${LET[s]}</th>`).join('')}<th>মোট</th><th>৪+ বার</th></tr>
@@ -94,8 +93,10 @@ async function useBook() {
   current = null;
   const b = home.find(x => x.code === code);
   $('#bookname').textContent = b.name;
-  $$('.main').forEach(x => x.hidden = code !== MAIN);
-  $$('.extra').forEach(x => x.hidden = code === MAIN);
+  $$('.hasbook').forEach(x => x.hidden = !b.pages);
+  $$('.pending').forEach(x => x.hidden = !waiting(b));
+  $$('.math').forEach(x => x.hidden = !b.sec.m);
+  $('#bookpages').textContent = `${BN(b.pages)} পৃষ্ঠা`;
   $('#find').value = '';
   sec = '';
   $$('#fsec button').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === ''));
@@ -158,7 +159,7 @@ for (const [box, set] of [['#fsec', b => sec = b.dataset.s], ['#fsort', b => ord
 /* ---------- PDF panel ---------- */
 const files = () => book === MAIN
   ? { guide: 'Exam_Guide.pdf', questions: 'Repeated_Questions.pdf', book: 'Book.pdf' }
-  : { questions: `Questions_${book}.pdf` };
+  : { questions: `Questions_${book}.pdf`, ...(home.find(b => b.code === book).pages ? { guide: `Guide_${book}.pdf`, book: `Book_${book}.pdf` } : {}) };
 const TITLES = { guide: 'পরীক্ষার গাইড', questions: 'প্রশ্ন তালিকা', book: 'পুরো বই' };
 let backTo = 0, doc, current, zoom = 1, watcher, ticket = 0;
 
@@ -266,6 +267,11 @@ $('#zo').onclick = () => rezoom(1 / 1.3);
 
 /* ---------- plan ---------- */
 function plan() {
+  if (book !== MAIN) {
+    $('#v-plan').innerHTML = `<h2>১৫ দিনে পড়া</h2><p>বোর্ডে যে অধ্যায় থেকে বেশি প্রশ্ন এসেছে সেটা আগে।</p>
+      <table><tr><th>দিন</th><th>কী পড়বে</th></tr>${data.plan.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`;
+    return;
+  }
   const rows = [['১–২', 'অধ্যায় ৩: 8051-এর গঠন (ব্লক ও পিন ডায়াগ্রাম)'], ['৩', 'অধ্যায় ১ ও ২'], ['৪', 'অধ্যায় ৪: ইনস্ট্রাকশন, অ্যাড্রেসিং মোড'], ['৫', 'অধ্যায় ৫ ও ৬'],
     ['৬', 'অধ্যায় ৭: টাইমার'], ['৭', 'অধ্যায় ৮: সিরিয়াল'], ['৮', 'অধ্যায় ৯: ইন্টারাপ্ট'], ['৯', 'অধ্যায় ১২: মোটর, ADC/DAC, সেন্সর'], ['১০', 'অধ্যায় ১০ ও ১১'],
     ['১১', '৪+ বার আসা সব প্রশ্ন রিভিশন'], ['১২', 'শুধু চিত্র ও প্রোগ্রাম অনুশীলন'], ['১৩–১৪', 'বইয়ের ২০২১ ও ২০২২ প্রশ্নপত্র ঘড়ি ধরে লেখো'], ['১৫', 'ক বিভাগ পুরোটা একবার']];
@@ -344,12 +350,13 @@ async function route() {
       return;
     }
   }
-  const view = (known === 'plan' && book !== MAIN) || (known === 'check' && book === MAIN) ? 'info' : known;
+  const view = known === 'check' && !waiting(home.find(b => b.code === book)) ? 'info' : known;
   for (const x of ['home', 'info', 'q', 'pdf', 'plan', 'check']) $('#v-' + x).hidden = x !== view;
   $('#app').classList.toggle('home', view === 'home');
   $('nav').hidden = view === 'home';
   if (view === 'home') return;
   if (view === 'info') info();
+  if (view === 'plan') plan();
   if (view === 'check') checklist();
   if (view === 'q') {
     $('#v-q').classList.toggle('reading', !!arg);

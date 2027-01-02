@@ -7,7 +7,7 @@
 <title>পরীক্ষার প্রস্তুতি — ৪টি বই</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600&family=Noto+Serif+Bengali:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 
@@ -27,11 +27,11 @@
     <a href="#home" id="allbooks">← সব বই</a>
     <a href="#info" data-v="info" id="bookname"></a>
     <a href="#pdf/questions" data-v="pdf/questions">প্রশ্ন তালিকা<small>কোনটা কত বার</small></a>
-    <a class="main" href="#pdf/guide" data-v="pdf/guide">পরীক্ষার গাইড<small>উত্তর ও ডায়াগ্রাম</small></a>
-    <a class="main" href="#pdf/book" data-v="pdf/book">পুরো বই<small>২১১ পৃষ্ঠা</small></a>
-    <a class="extra" href="#check" data-v="check">ছবি লাগবে<small>তুলে টিক দাও</small></a>
+    <a class="hasbook" href="#pdf/guide" data-v="pdf/guide">পরীক্ষার গাইড<small>উত্তর ও ডায়াগ্রাম</small></a>
+    <a class="hasbook" href="#pdf/book" data-v="pdf/book">পুরো বই<small id="bookpages"></small></a>
+    <a class="pending" href="#check" data-v="check">ছবি লাগবে<small>তুলে টিক দাও</small></a>
     <a href="#q" data-v="q" class="more">খুঁজে পড়ো</a>
-    <a href="#plan" data-v="plan" class="more main">পরিকল্পনা</a>
+    <a href="#plan" data-v="plan" class="more">পরিকল্পনা</a>
     <button id="out" type="button">লগ আউট</button>
   </nav>
 
@@ -51,7 +51,7 @@
         <button data-s="ka" aria-pressed="false">ক</button>
         <button data-s="kha" aria-pressed="false">খ</button>
         <button data-s="ga" aria-pressed="false">গ</button>
-        <button class="extra" data-s="m" aria-pressed="false">অঙ্ক</button>
+        <button class="math" data-s="m" aria-pressed="false">অঙ্ক</button>
       </div>
       <div class="seg" id="fsort">
         <button data-o="rep" aria-pressed="true">বেশি বার আসা আগে</button>
@@ -80,6 +80,6 @@
   <section id="v-check" hidden></section>
 </div>
 
-<script type="module" src="app.js?v=10"></script>
+<script type="module" src="app.js?v=11"></script>
 </body>
 </html>
